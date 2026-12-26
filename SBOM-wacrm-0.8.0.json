@@ -1,0 +1,78 @@
+{
+  "name": "wacrm",
+  "version": "0.8.0",
+  "description": "Self-hostable CRM template for WhatsApp — upstream snapshot for WooAuto fork",
+  "snapshot_commit": "d5b642f01c03696e4fa9b886e89721cfa82b1ba5",
+  "snapshot_date": "2026-12-26",
+  "license": "MIT",
+  "upstream": {
+    "repo": "https://github.com/ArnasDon/wacrm",
+    "branch": "main",
+    "folder": "wacrm-main"
+  },
+  "node_environment": {
+    "node_version": "v22.17.1",
+    "npm_version": "11.12.1"
+  },
+  "dependencies": {
+    "runtime": [
+      {"name": "@supabase/ssr", "version": "^0.12.7", "license": "MIT"},
+      {"name": "@supabase/supabase-js", "version": "^2.120.0", "license": "MIT"},
+      {"name": "next", "version": "16.4.6", "license": "MIT"},
+      {"name": "react", "version": "19.2.4", "license": "MIT"},
+      {"name": "react-dom", "version": "19.2.4", "license": "MIT"},
+      {"name": "typescript", "version": "^6", "license": "MIT"},
+      {"name": "tailwindcss", "version": "^4", "license": "MIT"},
+      {"name": "vitest", "version": "^5.1.2", "license": "MIT"},
+      {"name": "eslint", "version": "^9", "license": "MIT"},
+      {"name": "prettier", "version": "^3.10.2", "license": "MIT"},
+      {"name": "date-fns", "version": "^4.4.0", "license": "MIT"},
+      {"name": "recharts", "version": "^3.11.0", "license": "MIT"},
+      {"name": "sonner", "version": "^2.0.8", "license": "MIT"},
+      {"name": "clsx", "version": "^2.1.1", "license": "MIT"},
+      {"name": "class-variance-authority", "version": "^0.7.1", "license": "MIT"},
+      {"name": "tailwind-merge", "version": "^3.7.1", "license": "MIT"},
+      {"name": "lucide-react", "version": "^1.77.0", "license": "MIT"},
+      {"name": "next-intl", "version": "^4.14.9", "license": "MIT"},
+      {"name": "undici", "version": "^7.29.1", "license": "MIT"},
+      {"name": "linkifyjs", "version": "^4.4.0", "license": "MIT"},
+      {"name": "linkify-react", "version": "^4.4.0", "license": "MIT"},
+      {"name": "@dnd-kit/core", "version": "^6.3.1", "license": "MIT"},
+      {"name": "@dnd-kit/sortable", "version": "^10.0.0", "license": "MIT"},
+      {"name": "@dnd-kit/utilities", "version": "^3.2.2", "license": "MIT"},
+      {"name": "@xyflow/react", "version": "^12.12.0", "license": "MIT"},
+      {"name": "@base-ui/react", "version": "^1.9.0", "license": "MIT"}
+    ],
+    "devDependencies": [
+      {"name": "@tailwindcss/postcss", "version": "^4", "license": "MIT"},
+      {"name": "@types/node", "version": "^26", "license": "MIT"},
+      {"name": "@types/react", "version": "^19", "license": "MIT"},
+      {"name": "@types/react-dom", "version": "^19", "license": "MIT"},
+      {"name": "shadcn", "version": "^4.24.1", "license": "MIT"},
+      {"name": "prettier-plugin-tailwindcss", "version": "^0.8.1", "license": "MIT"},
+      {"name": "playwright", "version": "^1.8.0", "license": "MIT"},
+      {"name": "@open-cad/extend", "version": "^0.0.1", "license": "MIT"}
+    ]
+  },
+  "environments": {
+    "local": {
+      "commands": {
+        "npm_install": "FAILED - EPERM: operation not permitted (disk/C: restrictions)",
+        "npm_lint": "PENDING - requires node_modules",
+        "npm_typecheck": "PENDING - requires node_modules + @types/node",
+        "npm_test": "PENDING - requires node_modules + vitest deps",
+        "npm_build": "PENDING - requires node_modules + build deps"
+      }
+    },
+    "docker": {
+      "dockerfile": "Dockerfile (node:22-alpine, multi-stage build)",
+      "docker_compose": "docker-compose.yml (app service + env_file)"
+    }
+  },
+  "restrictions": {
+    "no_online_deps": true,
+    "no_direct_db_access": true,
+    "git_snapshot_only": true,
+    "freeLLM_pending_homologation": true
+  }
+}

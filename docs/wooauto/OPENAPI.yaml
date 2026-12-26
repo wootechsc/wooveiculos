@@ -1,0 +1,198 @@
+openapi: 3.1.0
+info:
+  title: WooAuto Internal API
+  version: 1.0.0
+  description: >
+    Rotas internas WooAuto sob /api/auto/v1. Preserva /api/v1 do WACRM upstream.
+    Todas as mutações exigem Idempotency-Key e retornam envelope padronizado de erro
+    { code, message, request_id } sem PII ou stack trace.
+servers:
+  - url: /api/auto/v1
+security:
+  - supabaseJwt: []
+  - serviceCredential: []
+paths:
+  /vehicles:
+    get:
+      summary: Lista segura do estoque por loja, status e filtros
+      parameters:
+        - { name: store, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Lista paginada por cursor }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+    post:
+      summary: Cadastro de unidade de estoque
+      responses:
+        '201': { description: Veículo criado }
+        '422': { $ref: '#/components/responses/Error422' }
+  /vehicles/{id}:
+    get:
+      summary: Ficha detalhada do veículo (custo omitido sem permissão)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Veículo encontrado }
+        '404': { $ref: '#/components/responses/Error404' }
+    patch:
+      summary: Atualização otimista com expected_price_version
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Veículo atualizado }
+        '409': { $ref: '#/components/responses/Error409' }
+  /vehicles/{id}/reservations:
+    post:
+      summary: Cria hold temporário de unidade (uma reserva ativa por unidade)
+      responses:
+        '201': { description: Reserva criada }
+        '409': { $ref: '#/components/responses/Error409' }
+  /quotes:
+    post:
+      summary: Gera cotação versionada com expiração e policy de desconto
+      responses:
+        '201': { description: Cotação criada }
+        '409': { $ref: '#/components/responses/Error409' }
+        '422': { $ref: '#/components/responses/Error422' }
+  /slots:
+    get:
+      summary: Consulta horários disponíveis por loja, vendedor e veículo
+      responses:
+        '200': { description: Slots disponíveis }
+  /appointments/hold:
+    post:
+      summary: Hold idempotente de visita/test-drive (TTL configurável, padrão 5 min)
+      responses:
+        '201': { description: Hold criado }
+        '409': { $ref: '#/components/responses/Error409' }
+  /appointments/{id}/confirm:
+    post:
+      summary: Confirma hold ativo validando versão e confirmação evidenciada
+      responses:
+        '200': { description: Agendamento confirmado }
+        '409': { $ref: '#/components/responses/Error409' }
+  /appointments/{id}/cancel:
+    post:
+      summary: Cancela agendamento e libera recurso
+      responses:
+        '200': { description: Agendamento cancelado }
+  /finance/estimate:
+    post:
+      summary: Simulação indicativa Price em centavos (sem CPF, não é CET)
+      responses:
+        '200': { description: Estimativa calculada }
+        '422': { $ref: '#/components/responses/Error422' }
+  /finance/cases:
+    get:
+      summary: Lista casos financeiros com status mascarado
+      responses:
+        '200': { description: Casos financeiros }
+    post:
+      summary: Cria caso financeiro com seleção autorizada de instituições
+      responses:
+        '201': { description: Caso criado }
+  /finance/cases/{id}/document-link:
+    post:
+      summary: Gera link seguro de portal (token hash, TTL 30 min, uso único)
+      responses:
+        '201': { description: Link emitido }
+  /finance/cases/{id}/submit:
+    post:
+      summary: Valida autorização e envia via FinanceAdapter ou tarefa manual
+      responses:
+        '202': { description: Encaminhado ou pendente manual }
+        '422': { $ref: '#/components/responses/Error422' }
+  /finance/cases/{id}/status:
+    get:
+      summary: Status mascarado e termos autorizados
+      responses:
+        '200': { description: Status atual }
+  /portal/session:
+    post:
+      summary: Valida token único + OTP e inicia sessão curta
+      responses:
+        '200': { description: Sessão iniciada }
+        '401': { $ref: '#/components/responses/Error401' }
+  /portal/upload-url:
+    post:
+      summary: Emite URL assinada curta para bucket privado de quarentena
+      responses:
+        '201': { description: URL emitida }
+        '422': { $ref: '#/components/responses/Error422' }
+  /portal/complete:
+    post:
+      summary: Conclui upload e agenda scan antimalware + OCR isolado
+      responses:
+        '200': { description: Upload recebido em quarentena }
+  /webhooks/finance/{provider}:
+    post:
+      summary: Ingestão com verificação HMAC rawBody, dedup e status monotônico
+      security: []
+      responses:
+        '200': { description: Evento persistido }
+        '401': { $ref: '#/components/responses/Error401' }
+  /handoffs:
+    get:
+      summary: Lista oportunidades prontas (sem CPF/renda/anexos)
+      responses:
+        '200': { description: Handoffs }
+    post:
+      summary: Gera handoff rastreável com evidências message_id
+      responses:
+        '201': { description: Handoff criado }
+  /handoffs/{id}/accept:
+    post:
+      summary: Aceita ou rejeita handoff; aceite trava automação SDR atomicamente
+      responses:
+        '200': { description: Handoff atualizado }
+  /agent/pause:
+    post:
+      summary: Kill switch — pausa SDR por canal, loja ou conversa
+      responses:
+        '200': { description: SDR pausado }
+  /agent/resume:
+    post:
+      summary: Retoma SDR mediante escopo, RBAC e motivo auditado
+      responses:
+        '200': { description: SDR retomado }
+  /privacy/requests:
+    post:
+      summary: Protocolo de solicitação de titular LGPD (acesso, correção, eliminação)
+      responses:
+        '201': { description: Protocolo aberto }
+  /audit:
+    get:
+      summary: Leitura redigida da trilha de auditoria paginada por cursor
+      responses:
+        '200': { description: Eventos redigidos }
+components:
+  securitySchemes:
+    supabaseJwt: { type: http, scheme: bearer, bearerFormat: JWT }
+    serviceCredential: { type: apiKey, in: header, name: X-Service-Key }
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        request_id: { type: string }
+  responses:
+    Error401:
+      description: Não autenticado
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } }
+    Error403:
+      description: Sem permissão
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } }
+    Error404:
+      description: Não encontrado (sem exposição cross-tenant)
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } }
+    Error409:
+      description: Conflito de versão ou concorrência
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } }
+    Error422:
+      description: Erro de validação
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } }
